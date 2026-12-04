@@ -687,9 +687,39 @@ class Terminal(Gtk.Overlay):
             App.default.PREFERENCES.bind_property("vte-font", self.vte, "font-desc", SYNC_BIND)
             App.default.PREFERENCES.bind_property("cursor-shape", self.vte, "cursor-shape", SYNC_BIND, self.__class__.shape_bind)
         self.vte.connect("child-exited", self.__class__.child_exited)
-        self.vte.spawn_async(Vte.PtyFlags.DEFAULT, None, GLib.shell_parse_argv(command)[-1], None, GLib.SpawnFlags.DEFAULT, None, None, GLib.MAXINT, None, self.__class__.finish_spawn, None)
+        argv = GLib.shell_parse_argv(command)[-1]
+        if FLATPAK_ID: self.spawn_host(argv)
+        else: self.vte.spawn_async(Vte.PtyFlags.DEFAULT, None, argv, None, GLib.SpawnFlags.DEFAULT, None, None, GLib.MAXINT, None, self.__class__.finish_spawn, None)
         self.find = Find(self)
         self.add_overlay(self.find)
+
+    def spawn_host(self, argv):
+        from os import getcwd, fsencode, close
+        from pty import openpty
+        master, slave = openpty()
+        self.vte.set_pty(Vte.Pty.new_foreign_sync(master, None))
+        bus = Gio.bus_get_sync(Gio.BusType.SESSION, None)
+        fd_list = Gio.UnixFDList.new()
+        fds = {i: fd_list.append(slave) for i in (0, 1, 2)}
+        cwd = getcwd()
+        params = GLib.Variant("(ayaaya{uh}a{ss}u)", (fsencode(cwd) + b"\0", [fsencode(i) + b"\0" for i in argv], fds, {"TERM": "xterm-256color", "PWD": cwd}, 0))
+        self.host_bus = bus
+        self.host_signal = bus.signal_subscribe("org.freedesktop.Flatpak", "org.freedesktop.Flatpak.Development", "HostCommandExited", "/org/freedesktop/Flatpak/Development", None, Gio.DBusSignalFlags.NONE, self.__class__.host_exited, self)
+        try:
+            result, _ = bus.call_with_unix_fd_list_sync("org.freedesktop.Flatpak", "/org/freedesktop/Flatpak/Development", "org.freedesktop.Flatpak.Development", "HostCommand", params, None, Gio.DBusCallFlags.NONE, GLib.MAXINT, fd_list, None)
+            self.pid = result.unpack()[0]
+        except:
+            bus.signal_unsubscribe(self.host_signal)
+            self.vte.set_pty(None)
+            raise
+        finally: close(slave)
+
+    @staticmethod
+    def host_exited(bus, sender, path, interface, signal, params, self):
+        pid, status = params.unpack()
+        if pid == getattr(self, "pid", None):
+            bus.signal_unsubscribe(self.host_signal)
+            self.__class__.child_exited(self.vte, status)
 
     def grab_focus(self): return self.vte.grab_focus()
 
