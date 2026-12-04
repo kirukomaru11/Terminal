@@ -354,7 +354,7 @@ class Tab(DataWindowTab):
             if view: view.close_page(t.tab) if isinstance(a, Gio.SimpleAction) else None
             Tab.closed.append(t.command)
             App.default.lookup_action("reopen-tab").set_enabled(bool(Tab.closed))
-            if getattr(t.get_child(), "pid", 0) > 10: GLib.spawn_command_line_async(f"kill -s 9 {t.get_child().pid}")
+            if getattr(t.get_child(), "pid", 0) > 10: Spawner(f"kill -s 9 {t.get_child().pid}")
 
     @staticmethod
     def reopen(*_):
