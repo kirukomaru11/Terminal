@@ -296,6 +296,8 @@ class Tab(DataWindowTab):
         if isinstance(command, list):
             command = " ".join(command)
         command = command if isinstance(command, str) else App.default.PREFERENCES.new_tab_command
+        if not title and command != App.default.PREFERENCES.new_tab_command:
+            title = command
         super().__init__(view=view, command=command, title=title or "", css_name="tab")
         self.bind_property("title", self.tab, "title", DEFAULT_BIND, self.__class__.title_bind)
 
