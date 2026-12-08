@@ -275,7 +275,9 @@ class TabView(DataTabView):
         tab = self.current
         if not tab.get_child():
             if GtkSource and (not tab.command or tab.command.startswith("file://")): View(tab.command, tab)
-            elif Vte: tab.set_child(Terminal(tab.command))
+            elif Vte:
+                tab.set_child(Terminal(tab.command))
+                tab.title = tab.get_child().vte.get_termprop_string(Vte.TERMPROP_XTERM_TITLE)[0] or tab.command
         tab.get_child().grab_focus()
 
 class Tab(DataWindowTab):
@@ -681,6 +683,7 @@ class Terminal(Gtk.Overlay):
         super().__init__(css_name=self.__class__.__name__.lower())
         self.add_css_class("terminal")
         self.vte = Vte.Terminal(scrollback_lines=1024, allow_hyperlink=True, enable_sixel=True)
+        self.vte.connect("termprop-changed::xterm.title", self.__class__.on_title_changed)
         self.set_child(Gtk.ScrolledWindow(child=self.vte))
         Window.controller_init(self)
         if not hasattr(App.default, "PREFERENCES"): Preferences()
@@ -694,6 +697,12 @@ class Terminal(Gtk.Overlay):
         else: self.vte.spawn_async(Vte.PtyFlags.DEFAULT, None, argv, None, GLib.SpawnFlags.DEFAULT, None, None, GLib.MAXINT, None, self.__class__.finish_spawn, None)
         self.find = Find(self)
         self.add_overlay(self.find)
+
+    @staticmethod
+    def on_title_changed(terminal, prop_name):
+        tab = terminal.get_ancestor(Tab)
+        if tab:
+            tab.title = terminal.get_termprop_string(Vte.TERMPROP_XTERM_TITLE)[0] or tab.command
 
     def spawn_host(self, argv):
         from os import getcwd, fsencode, close
