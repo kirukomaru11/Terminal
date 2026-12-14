@@ -333,7 +333,7 @@ class Tab(DataWindowTab):
     def do_change_title(d):
         tab = d.tab
         del d.tab
-        tab.title = d.get_extra_child().get_text()
+        tab.title = d.get_text()
 
     @staticmethod
     def get_all():
