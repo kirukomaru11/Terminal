@@ -20,7 +20,7 @@ except:
 
 class Window(DataWindow):
     view = GObject.Property(type=DataTabView)
-    toolbar = GObject.Property(type=Adw.ToolbarView)
+    toolbar = GObject.Property(type=ToolbarView)
     context_tab = GObject.Property(type=Adw.TabPage)
     fullscreen = GObject.Property(type=bool, default=False)
     properties = ["fullscreen"]
@@ -30,7 +30,7 @@ class Window(DataWindow):
         super().__init__(data)
         self.view = TabView(focusable=True)
         for i in (Adw.TabViewShortcuts.CONTROL_HOME, Adw.TabViewShortcuts.CONTROL_END, Adw.TabViewShortcuts.CONTROL_SHIFT_HOME, Adw.TabViewShortcuts.CONTROL_SHIFT_END): self.view.remove_shortcuts(i)
-        self.toolbar = Adw.ToolbarView(content=self.view)
+        self.toolbar = ToolbarView(content=self.view)
         box = Gtk.Box(css_name="main-header")
         a = {"New Window": "new-window", "New File": "new-file", "Open Files": "win.open-files", "Preferences": "preferences"}
         if not GtkSource:
@@ -392,7 +392,7 @@ class ColorItem(ListItem):
         self.bindings.append(self.item.bind_property("rgba", self.get_child(), "rgba", SYNC_BIND))
         self.bindings.append(self.item.bind_property("title", self.get_child(), "tooltip-text", DEFAULT_BIND))
 
-class Preferences(Adw.PreferencesDialog):
+class Preferences(Adw.Dialog):
     new_tab_command = GObject.Property(type=str)
     cursor_shape = GObject.Property(type=str)
     show_line_numbers = GObject.Property(type=bool, default=True)
@@ -404,7 +404,11 @@ class Preferences(Adw.PreferencesDialog):
     source_font_css =  GObject.Property(type=str)
 
     def __init__(self):
-        super().__init__(content_width=600, content_height=600)
+        super().__init__(title="Preferences", content_width=600, content_height=600)
+        stack = Adw.ViewStack()
+        toolbar = ToolbarView(content=stack)
+        toolbar.add_top_bar(Gtk.HeaderBar(title_widget=Adw.ViewSwitcher(policy=Adw.ViewSwitcherPolicy.WIDE, stack=stack)))
+        self.set_child(toolbar)
         if not APP_CSS in App.default.css:
             App.default.css = App.default.css + APP_CSS
         Settings.get_data()
@@ -414,9 +418,12 @@ class Preferences(Adw.PreferencesDialog):
             GtkSource.LanguageManager.get_default().prepend_search_path(Settings.data_folder.peek_path())
             GtkSource.StyleSchemeManager.get_default().prepend_search_path(Settings.data_folder.peek_path())
             GtkSource.StyleSchemeManager.get_default().force_rescan()
-        general = Adw.PreferencesPage(title="General", icon_name="applications-development-symbolic")
-        theme = Adw.PreferencesPage(title="Theme", icon_name="applications-graphics-symbolic")
-        for i in (general, theme): self.add(i)
+        general, theme = GroupsPage(), GroupsPage()
+        for i in (general, theme):
+            title, icon = "Theme" if i == theme else "General", f"applications-{'graphics' if i == theme else 'development'}-symbolic"
+            page = stack.add_titled(i, title, title)
+            page.set_icon_name(icon)
+
         if Vte:
             group = Adw.PreferencesGroup(title="Vte")
             new_tab_command = Adw.EntryRow(title="New Tab Command", text=Settings["New Tab Command"] or "")
