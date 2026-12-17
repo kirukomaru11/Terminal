@@ -392,7 +392,7 @@ class ColorItem(ListItem):
         self.bindings.append(self.item.bind_property("rgba", self.get_child(), "rgba", SYNC_BIND))
         self.bindings.append(self.item.bind_property("title", self.get_child(), "tooltip-text", DEFAULT_BIND))
 
-class Preferences(Adw.Dialog):
+class Preferences(PopupDialog):
     new_tab_command = GObject.Property(type=str)
     cursor_shape = GObject.Property(type=str)
     show_line_numbers = GObject.Property(type=bool, default=True)
@@ -404,11 +404,12 @@ class Preferences(Adw.Dialog):
     source_font_css =  GObject.Property(type=str)
 
     def __init__(self):
-        super().__init__(title="Preferences", content_width=600, content_height=600)
         stack = Adw.ViewStack()
         toolbar = ToolbarView(content=stack)
-        toolbar.add_top_bar(Gtk.HeaderBar(title_widget=Adw.ViewSwitcher(policy=Adw.ViewSwitcherPolicy.WIDE, stack=stack)))
-        self.set_child(toolbar)
+        header = Gtk.HeaderBar(title_widget=InlineViewSwitcher(stack=stack))
+        header.pack_end(PopupDialogButton())
+        toolbar.add_top_bar(header)
+        super().__init__(title="Preferences", content=toolbar, default_width=600, default_height=600)
         if not APP_CSS in App.default.css:
             App.default.css = App.default.css + APP_CSS
         Settings.get_data()
@@ -429,13 +430,9 @@ class Preferences(Adw.Dialog):
             new_tab_command = Adw.EntryRow(title="New Tab Command", text=Settings["New Tab Command"] or "")
             new_tab_command.bind_property("text", self, "new-tab-command", DEFAULT_BIND)
             new_tab_command.connect("changed", self.__class__.setting_changed)
-            cursor_shape = Adw.ActionRow(title="Cursor Shape")
-            g = Adw.ToggleGroup(name="Vte Cursor Shape", valign=Gtk.Align.CENTER, halign=Gtk.Align.CENTER)
-            cursor_shape.add_suffix(g)
-            for i in ["Block", "Vertical Bar", "Horizontal Bar"]: g.add(Adw.Toggle(label=i, name=i))
-            g.set_active_name(Settings["Vte Cursor Shape"] or "Vertical Bar")
-            g.bind_property("active-name", self, "cursor-shape", SYNC_BIND)
-            g.connect("notify::active", self.__class__.setting_changed)
+            cursor_shape = ToggleGroupRow(active=Settings["Vte Cursor Shape"] or "Vertical Bar", title="Cursor Shape", toggles=[Toggle(label=i, name=i) for i in ["Block", "Vertical Bar", "Horizontal Bar"]], name="Vte Cursor Shape")
+            cursor_shape.bind_property("active", self, "cursor-shape", SYNC_BIND)
+            cursor_shape.connect("notify::active", self.__class__.setting_changed)
             for i in (new_tab_command, cursor_shape): group.add(i)
             general.add(group)
 
@@ -456,8 +453,7 @@ class Preferences(Adw.Dialog):
             font.bind_property("font-desc", self, "vte-font", SYNC_BIND)
             font.connect("notify::font-desc", self.__class__.setting_changed)
             size = Adw.ExpanderRow(title="Palette Size")
-            g = Adw.ToggleGroup(valign=Gtk.Align.CENTER, halign=Gtk.Align.CENTER)
-            for i in ["0", "8", "16", "232", "256"]: g.add(Adw.Toggle(label=i, name=i))
+            g = ToggleGroup(toggles=[Toggle(label=i, name=i) for i in ["0", "8", "16", "232", "256"]], valign=Gtk.Align.CENTER, halign=Gtk.Align.CENTER)
             g.set_active_name(str(Settings["Vte Palette Size"] or "16"))
             size.add_suffix(g)
             colors = Gtk.GridView(max_columns=10, min_columns=10, factory=ColorItem.factory, model=Gtk.NoSelection(), valign=Gtk.Align.START)
@@ -500,7 +496,9 @@ class Preferences(Adw.Dialog):
 
     @staticmethod
     def setting_changed(w, p=None):
-        if isinstance(w, Adw.ToggleGroup):
+        if isinstance(w, ToggleGroupRow):
+            Settings[w.get_name()] = w.active
+        if isinstance(w, ToggleGroup):
             Settings[w.get_name()] = w.get_active_name()
         if isinstance(w, Adw.EntryRow):
             Settings[w.get_title()] = w.get_text()
@@ -513,9 +511,7 @@ class Preferences(Adw.Dialog):
             Settings[w.get_name()] = w.get_style_scheme().get_id()
 
     @staticmethod
-    def show(*_):
-        if App.default.PREFERENCES.get_mapped(): App.default.PREFERENCES.close()
-        App.default.PREFERENCES.present()
+    def show(*_): App.default.PREFERENCES.present()
 
 class View(Gtk.Overlay):
     find = GObject.Property(type=Find)
