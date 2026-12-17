@@ -606,7 +606,7 @@ class View(Gtk.Overlay):
         self = d if View and isinstance(d, View) else d.view
         if not self.tab:
             self.tab = self.get_ancestor(Tab)
-        if self.tab: self.tab.set_child(Adw.Spinner())
+        if self.tab: self.tab.set_child(Spinner())
         if hasattr(d, "view"):
             del d.view
         if self.file.get_location():
