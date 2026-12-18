@@ -406,7 +406,7 @@ class Preferences(PopupDialog):
     def __init__(self):
         stack = Adw.ViewStack()
         toolbar = ToolbarView(content=stack)
-        header = Gtk.HeaderBar(title_widget=InlineViewSwitcher(stack=stack))
+        header = HeaderBar(title_widget=InlineViewSwitcher(stack=stack))
         header.pack_end(PopupDialogButton())
         toolbar.add_top_bar(header)
         super().__init__(title="Preferences", content=toolbar, default_width=600, default_height=600)
@@ -427,9 +427,9 @@ class Preferences(PopupDialog):
 
         if Vte:
             group = RowsGroup(title="Vte")
-            new_tab_command = Adw.EntryRow(title="New Tab Command", text=Settings["New Tab Command"] or "")
+            new_tab_command = EntryRow(title="New Tab Command", text=Settings["New Tab Command"] or "")
             new_tab_command.bind_property("text", self, "new-tab-command", DEFAULT_BIND)
-            new_tab_command.connect("changed", self.__class__.setting_changed)
+            new_tab_command.connect("notify::text", self.__class__.setting_changed)
             cursor_shape = ToggleGroupRow(active=Settings["Vte Cursor Shape"] or "Vertical Bar", title="Cursor Shape", toggles=[Toggle(label=i, name=i) for i in ["Block", "Vertical Bar", "Horizontal Bar"]], name="Vte Cursor Shape")
             cursor_shape.bind_property("active", self, "cursor-shape", SYNC_BIND)
             cursor_shape.connect("notify::active", self.__class__.setting_changed)
@@ -439,7 +439,7 @@ class Preferences(PopupDialog):
         if GtkSource:
             group = RowsGroup(title="Source")
             for i in ("Show Line Numbers", "Highlight Current Line"):
-                i = Adw.SwitchRow(title=i)
+                i = SwitchRow(title=i)
                 v = Settings[i.get_title()]
                 if v != None: setattr(self, i.get_title().lower().replace(" ", "_"), v)
                 self.bind_property(i.get_title().lower().replace(" ", "-"), i, "active", SYNC_BIND)
@@ -479,7 +479,7 @@ class Preferences(PopupDialog):
             self.bind_property("source-font-css", CSS(), "css", SYNC_BIND)
             self.__class__.setting_changed(font)
             for i in (b, ):
-                r = Adw.ActionRow(title=i.get_name().split("Source ", 1)[-1])
+                r = ActionRow(title=i.get_name().split("Source ", 1)[-1])
                 r.add_suffix(i)
                 group.add(r)
             theme.add(group)
@@ -500,7 +500,7 @@ class Preferences(PopupDialog):
             Settings[w.get_name()] = w.active
         if isinstance(w, ToggleGroup):
             Settings[w.get_name()] = w.get_active_name()
-        if isinstance(w, Adw.EntryRow):
+        if isinstance(w, EntryRow):
             Settings[w.get_title()] = w.get_text()
         if isinstance(w, FontRow):
             font = w.get_font_desc()
