@@ -426,7 +426,7 @@ class Preferences(PopupDialog):
             page.set_icon_name(icon)
 
         if Vte:
-            group = Adw.PreferencesGroup(title="Vte")
+            group = RowsGroup(title="Vte")
             new_tab_command = Adw.EntryRow(title="New Tab Command", text=Settings["New Tab Command"] or "")
             new_tab_command.bind_property("text", self, "new-tab-command", DEFAULT_BIND)
             new_tab_command.connect("changed", self.__class__.setting_changed)
@@ -437,7 +437,7 @@ class Preferences(PopupDialog):
             general.add(group)
 
         if GtkSource:
-            group = Adw.PreferencesGroup(title="Source")
+            group = RowsGroup(title="Source")
             for i in ("Show Line Numbers", "Highlight Current Line"):
                 i = Adw.SwitchRow(title=i)
                 v = Settings[i.get_title()]
@@ -448,7 +448,7 @@ class Preferences(PopupDialog):
             general.add(group)
 
         if Vte:
-            group = Adw.PreferencesGroup(title="Vte")
+            group = RowsGroup(title="Vte")
             font = FontRow(title="Font", font_desc=Pango.FontDescription.from_string(Settings["Vte Font"] or "Adwaita Mono 20"), name="Vte Font")
             font.bind_property("font-desc", self, "vte-font", SYNC_BIND)
             font.connect("notify::font-desc", self.__class__.setting_changed)
@@ -466,7 +466,7 @@ class Preferences(PopupDialog):
             theme.add(group)
 
         if GtkSource:
-            group = Adw.PreferencesGroup(title="Source")
+            group = RowsGroup(title="Source")
             b = GtkSource.StyleSchemeChooserButton(name="Source Style Scheme", valign=Gtk.Align.CENTER)
             b.bind_property("style-scheme", self, "style-scheme", SYNC_BIND)
             v = Settings["Source Style Scheme"] or "Adwaita-dark"
