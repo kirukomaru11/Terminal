@@ -21,7 +21,7 @@ except:
 class Window(DataWindow):
     view = GObject.Property(type=DataTabView)
     toolbar = GObject.Property(type=ToolbarView)
-    context_tab = GObject.Property(type=Adw.TabPage)
+    context_tab = GObject.Property(type=TabPage)
     fullscreen = GObject.Property(type=bool, default=False)
     properties = ["fullscreen"]
 
@@ -29,7 +29,7 @@ class Window(DataWindow):
         tabs = tabs or []
         super().__init__(data)
         self.view = TabView(focusable=True)
-        for i in (Adw.TabViewShortcuts.CONTROL_HOME, Adw.TabViewShortcuts.CONTROL_END, Adw.TabViewShortcuts.CONTROL_SHIFT_HOME, Adw.TabViewShortcuts.CONTROL_SHIFT_END): self.view.remove_shortcuts(i)
+        for i in (TabViewShortcuts.CONTROL_HOME, TabViewShortcuts.CONTROL_END, TabViewShortcuts.CONTROL_SHIFT_HOME, TabViewShortcuts.CONTROL_SHIFT_END): self.view.remove_shortcuts(i)
         self.toolbar = ToolbarView(content=self.view)
         box = Gtk.Box(css_name="main-header")
         a = {"New Window": "new-window", "New File": "new-file", "Open Files": "win.open-files", "Preferences": "preferences"}
@@ -38,23 +38,23 @@ class Window(DataWindow):
             del a["Open Files"]
         m = Menu({"!a": Menu(a), "!b": App.default.default_menu})
         new_tab = Button(css_classes=("flat",), callback=Tab.create, icon_name="tab-new", tooltip_text="New Tab", valign=Gtk.Align.CENTER)
-        tab_button = Adw.TabButton(view=self.view.get_child(), valign=Gtk.Align.CENTER)
+        tab_button = TabButton(view=self.view.get_child(), valign=Gtk.Align.CENTER)
         tab_button.connect("clicked", self.__class__.tab_button_clicked)
         tab_button.get_first_child().add_css_class("flat")
         new_tab.bind_property("visible", tab_button, "visible", SYNC_BIND | INVERT_BIND)
-        for i in (new_tab, tab_button, Adw.TabBar(view=self.view.get_child(), autohide=False), Button(t=Gtk.MenuButton, menu_model=m, icon_name="open-menu", tooltip_text="Menu")):
+        for i in (new_tab, tab_button, TabBar(view=self.view.get_child(), autohide=False), Button(t=Gtk.MenuButton, menu_model=m, icon_name="open-menu", tooltip_text="Menu")):
             if isinstance(i, Gtk.Button) or isinstance(i, Gtk.MenuButton):
                 i.add_css_class("flat")
                 i.set_valign(Gtk.Align.CENTER)
             box.append(i)
         self.toolbar.add_top_bar(box)
-        overview = Adw.TabOverview(child=self.toolbar, enable_new_tab=True, view=self.view.get_child())
+        overview = TabOverview(child=self.toolbar, enable_new_tab=True, view=self.view.get_child())
         overview.connect("create-tab", Tab.overview_create)
         self.view.set_menu_model(Tab.context_menu)
         self.view.connect("create-window", self.__class__.create)
         self.view.connect("setup-menu", Tab.setup_menu)
         self.view.connect("close-page", Tab.operation)
-        self.breakpoint = Adw.Breakpoint.new(Adw.BreakpointCondition.new_length(Adw.BreakpointConditionLengthType.MAX_WIDTH, 700, Adw.LengthUnit.PX))
+        self.breakpoint = Breakpoint.new(BreakpointCondition.new_length(BreakpointConditionLengthType.MAX_WIDTH, 700, LengthUnit.PX))
         for i in ("apply", "unapply"): self.breakpoint.connect(i, self.update_css_size)
         self.breakpoint.add_setter(tab_button, "visible", True)
         self.add_breakpoint(self.breakpoint)
@@ -91,7 +91,7 @@ class Window(DataWindow):
     @staticmethod
     def tab_button_clicked(b):
         if not b.get_view().get_n_pages(): Tab.create(view=b.get_view())
-        b.get_view().get_ancestor(Adw.TabOverview).set_open(not b.get_view().get_ancestor(Adw.TabOverview).get_open())
+        b.get_view().get_ancestor(TabOverview).set_open(not b.get_view().get_ancestor(TabOverview).get_open())
 
     @staticmethod
     def create(*_): return Window().view
@@ -345,13 +345,13 @@ class Tab(DataWindowTab):
 
     @staticmethod
     def operation(a, b=False, t=False):
-        view = a.get_parent() if isinstance(a, Adw.TabView) else App.default.get_active_window().view
+        view = a.get_parent() if isinstance(a, TabView) else App.default.get_active_window().view
         if not t:
-            t = b if isinstance(b, Adw.TabPage) else view.get_root().context_tab if "context" in a.get_name() else view.get_selected_page()
+            t = b if isinstance(b, TabPage) else view.get_root().context_tab if "context" in a.get_name() else view.get_selected_page()
             t = t.get_child()
         if not t: return
         view = t.get_ancestor(TabView)
-        a = a.get_ancestor(TabView) if isinstance(a, Adw.TabView) else a
+        a = a.get_ancestor(TabView) if isinstance(a, TabView) else a
         if isinstance(a, TabView) or isinstance(a, Gio.SimpleAction) and "close-tab" in a.get_name():
             if view: view.close_page(t.tab) if isinstance(a, Gio.SimpleAction) else None
             Tab.closed.append(t.command)
@@ -404,7 +404,7 @@ class Preferences(PopupDialog):
     source_font_css =  GObject.Property(type=str)
 
     def __init__(self):
-        stack = Adw.ViewStack()
+        stack = ViewStack()
         toolbar = ToolbarView(content=stack)
         header = HeaderBar(title_widget=InlineViewSwitcher(stack=stack))
         header.pack_end(PopupDialogButton())
@@ -452,7 +452,7 @@ class Preferences(PopupDialog):
             font = FontRow(title="Font", font_desc=Pango.FontDescription.from_string(Settings["Vte Font"] or "Adwaita Mono 20"), name="Vte Font")
             font.bind_property("font-desc", self, "vte-font", SYNC_BIND)
             font.connect("notify::font-desc", self.__class__.setting_changed)
-            size = Adw.ExpanderRow(title="Palette Size")
+            size = ExpanderRow(title="Palette Size")
             g = ToggleGroup(toggles=[Toggle(label=i, name=i) for i in ["0", "8", "16", "232", "256"]], valign=Gtk.Align.CENTER, halign=Gtk.Align.CENTER)
             g.set_active_name(str(Settings["Vte Palette Size"] or "16"))
             size.add_suffix(g)
@@ -868,7 +868,7 @@ SHORTCUTS = {
         "Close": "app.close-tab",
         "Reopen Closed": "app.reopen-tab",
         "Overview": "<primary><shift>o",
-        **Adw.TabView.shortcuts
+        **TabView.default_shortcuts
     },
     "Terminal": {
         "Find": "<primary><shift>f",
@@ -916,7 +916,7 @@ def main():
         flags=flags,
         info=INFO)
     App.default.lookup_action("reopen-tab").set_enabled(False)
-    Adw.StyleManager.get_default().set_color_scheme(Adw.ColorScheme.FORCE_DARK)
+    StyleManager.get_default().set_color_scheme(ColorScheme.FORCE_DARK)
     if GtkSource: App.default.set_accels_for_action("win.open-files", ["<primary>o"])
     Preferences()
     App.default.main()
