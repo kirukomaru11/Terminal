@@ -914,9 +914,9 @@ def main():
         command_line=handle_command,
         actions=ACTIONS,
         flags=flags,
-        info=INFO)
+        info=INFO,
+        theme=Gtk.InterfaceColorScheme.DARK)
     App.default.lookup_action("reopen-tab").set_enabled(False)
-    StyleManager.get_default().set_color_scheme(ColorScheme.FORCE_DARK)
     if GtkSource: App.default.set_accels_for_action("win.open-files", ["<primary>o"])
     Preferences()
     App.default.main()
