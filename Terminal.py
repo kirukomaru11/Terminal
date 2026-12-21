@@ -404,7 +404,7 @@ class Preferences(PopupDialog):
     source_font_css =  GObject.Property(type=str)
 
     def __init__(self):
-        stack = ViewStack()
+        stack = Stack()
         toolbar = ToolbarView(content=stack)
         header = HeaderBar(title_widget=InlineViewSwitcher(stack=stack))
         header.pack_end(PopupDialogButton())
