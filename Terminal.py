@@ -54,10 +54,9 @@ class Window(DataWindow):
         self.view.connect("create-window", self.__class__.create)
         self.view.connect("setup-menu", Tab.setup_menu)
         self.view.connect("close-page", Tab.operation)
-        self.breakpoint = Breakpoint.new(BreakpointCondition.new_length(BreakpointConditionLengthType.MAX_WIDTH, 700, LengthUnit.PX))
-        for i in ("apply", "unapply"): self.breakpoint.connect(i, self.update_css_size)
-        self.breakpoint.add_setter(tab_button, "visible", True)
-        self.add_breakpoint(self.breakpoint)
+        self.add_callback(self.remove_small, at_min_width=700)
+        self.add_callback(self.add_small, at_max_width=699)
+        self.add_setter(tab_button, "visible", True, at_max_width=700)
         self.set_content(overview)
         ToolbarFullscreen(self.toolbar)
         for i in ("fullscreen",):
@@ -107,10 +106,6 @@ class Window(DataWindow):
         b = e.get_current_button()
         w = self.pick(x, y, Gtk.PickFlags.DEFAULT)
 
-    def update_css_size(self, b):
-        if not self.get_current_breakpoint(): self.add_css_class("small")
-        else: self.remove_css_class("small")
-
     @staticmethod
     def on_map(self): self.view.page_changed()
 
@@ -119,7 +114,7 @@ class Find(Gtk.Revealer):
     replace = GObject.Property(type=Gtk.Entry)
     def __init__(self, widget):
         box = Gtk.Box(css_name="search", orientation=Gtk.Orientation.VERTICAL)
-        super().__init__(css_name="find", transition_duration=300, halign=Gtk.Align.CENTER, child=box, valign=Gtk.Align.START)
+        super().__init__(transition_type=Gtk.RevealerTransitionType.SLIDE_DOWN, css_name="find", transition_duration=300, halign=Gtk.Align.CENTER, child=box, valign=Gtk.Align.START)
         self.actions = Gio.SimpleActionGroup()
         self.insert_action_group(self.__class__.__name__.lower(), self.actions)
         for n, v in [("Regex", True), ("Whole Words", False), ("Case Sensitive", True), ("Replace All", False)]:
@@ -142,8 +137,6 @@ class Find(Gtk.Revealer):
             self.replace.connect("activate", self.__class__.do_replace)
             self.replace.connect("icon-press", self.__class__.icon_press)
             self.replace.bind_property("visible", b2, "visible", DEFAULT_BIND)
-        self.bind_property("valign", self, "transition-type", DEFAULT_BIND, self.__class__.find_reveal_bind)
-        self.connect("notify::root", self.__class__.root_changed)
 
     def add_action(self, action): self.actions.add_action(action)
 
@@ -151,10 +144,6 @@ class Find(Gtk.Revealer):
 
     @property
     def widget(self): return (self.get_ancestor(Terminal) if Terminal else False) or (self.get_ancestor(View) if View else False)
-
-    @staticmethod
-    def root_changed(self, *_):
-        if hasattr(self.get_root(), "breakpoint"): self.get_root().breakpoint.add_setter(self, "valign", Gtk.Align.END)
 
     def stop(self):
         self.find.set_text("")
@@ -265,9 +254,6 @@ class Find(Gtk.Revealer):
             widget.context.get_settings().set_property("search-text", find)
             if widget.context.get_regex_error(): Toast("Invalid Search")
             elif old != find: self.move(True)
-
-    @staticmethod
-    def find_reveal_bind(b, v): return Gtk.RevealerTransitionType.SLIDE_DOWN if v == Gtk.Align.START else Gtk.RevealerTransitionType.SLIDE_UP
 
 class TabView(DataTabView):
     def page_changed(self):
