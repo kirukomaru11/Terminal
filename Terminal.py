@@ -37,12 +37,9 @@ class Window(DataWindow):
             del a["New File"]
             del a["Open Files"]
         m = Menu({"!a": Menu(a), "!b": App.default.default_menu})
-        new_tab = Button(css_classes=("flat",), callback=Tab.create, icon_name="tab-new", tooltip_text="New Tab", valign=Gtk.Align.CENTER)
-        tab_button = TabButton(view=self.view.get_child(), valign=Gtk.Align.CENTER)
-        tab_button.connect("clicked", self.__class__.tab_button_clicked)
-        tab_button.get_first_child().add_css_class("flat")
-        new_tab.bind_property("visible", tab_button, "visible", SYNC_BIND | INVERT_BIND)
-        for i in (new_tab, tab_button, TabBar(view=self.view.get_child(), autohide=False), Button(t=Gtk.MenuButton, menu_model=m, icon_name="open-menu", tooltip_text="Menu")):
+        new_tab = TabButton()
+        self.add_setter(new_tab, "view", self.view.get_child(), at_max_width=700)
+        for i in (new_tab, TabBar(view=self.view.get_child(), autohide=False), Button(t=Gtk.MenuButton, menu_model=m, icon_name="open-menu", tooltip_text="Menu")):
             if isinstance(i, Gtk.Button) or isinstance(i, Gtk.MenuButton):
                 i.add_css_class("flat")
                 i.set_valign(Gtk.Align.CENTER)
@@ -56,7 +53,6 @@ class Window(DataWindow):
         self.view.connect("close-page", Tab.operation)
         self.add_callback(self.remove_small, at_min_width=700)
         self.add_callback(self.add_small, at_max_width=699)
-        self.add_setter(tab_button, "visible", True, at_max_width=700)
         self.set_content(overview)
         ToolbarFullscreen(self.toolbar)
         for i in ("fullscreen",):
@@ -86,11 +82,6 @@ class Window(DataWindow):
         self = e.get_widget()
         if v == Gdk.KEY_F11: self.lookup_action("fullscreen").activate()
         if Gdk.ModifierType.CONTROL_MASK in s and (v == Gdk.KEY_O or v == Gdk.KEY_o and Gdk.ModifierType.SHIFT_MASK in s): self.get_content().set_open(not self.get_content().get_open())
-
-    @staticmethod
-    def tab_button_clicked(b):
-        if not b.get_view().get_n_pages(): Tab.create(view=b.get_view())
-        b.get_view().get_ancestor(TabOverview).set_open(not b.get_view().get_ancestor(TabOverview).get_open())
 
     @staticmethod
     def create(*_): return Window().view
