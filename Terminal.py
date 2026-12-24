@@ -44,7 +44,7 @@ class Window(DataWindow):
                 i.add_css_class("flat")
                 i.set_valign(Gtk.Align.CENTER)
             box.append(i)
-        self.toolbar.add_top_bar(box)
+        self.toolbar.add_top_bar(Gtk.WindowHandle(child=box))
         overview = TabOverview(child=self.toolbar, enable_new_tab=True, view=self.view.get_child())
         overview.connect("create-tab", Tab.overview_create)
         self.view.set_menu_model(Tab.context_menu)
