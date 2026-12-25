@@ -497,12 +497,14 @@ class View(Gtk.Overlay):
     context = GObject.Property(type=GObject.Object)
     cancel = GObject.Property(type=Gio.Cancellable)
     tab = GObject.Property(type=Tab)
-    def __init__(self, uri, tab=None, **kwargs):
+    can_save = GObject.Property(type=bool, default=False)
+    def __init__(self, uri, tab=None, language=None, **kwargs):
         super().__init__(css_name=self.__class__.__name__.lower())
         self.source = GtkSource.View(right_margin=0, left_margin=0, wrap_mode=Gtk.WrapMode.WORD_CHAR, auto_indent=True, indent_width=4, insert_spaces_instead_of_tabs=True, tab_width=4, smart_backspace=True, smart_home_end=GtkSource.SmartHomeEndType.ALWAYS)
         self.set_child(Gtk.ScrolledWindow(child=self.source))
         self.source.set_css_classes([])
         self.context = GtkSource.SearchContext.new(self.get_buffer())
+        if language: self.get_buffer().set_language(GtkSource.LanguageManager.get_default().get_language(language))
         self.context.get_settings().set_property("wrap-around", True)
         self.tab = tab
         self.get_buffer().set_max_undo_levels(0)
@@ -558,6 +560,7 @@ class View(Gtk.Overlay):
             self.find.stop()
             self.source.grab_focus()
             return True
+        if not self.can_save: return
         file = self.file
         if Gdk.ModifierType.CONTROL_MASK in s and v in (Gdk.KEY_s, Gdk.KEY_S):
             if v == Gdk.KEY_S or not file.get_location(): Gtk.FileDialog(initial_name="New File").save(None, None, self.__class__.do_save_dialog, self)
