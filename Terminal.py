@@ -497,7 +497,7 @@ class View(Gtk.Overlay):
     context = GObject.Property(type=GObject.Object)
     cancel = GObject.Property(type=Gio.Cancellable)
     tab = GObject.Property(type=Tab)
-    can_save = GObject.Property(type=bool, default=False)
+    can_save = GObject.Property(type=bool, default=True)
     def __init__(self, uri, tab=None, language=None, **kwargs):
         super().__init__(css_name=self.__class__.__name__.lower())
         self.source = GtkSource.View(right_margin=0, left_margin=0, wrap_mode=Gtk.WrapMode.WORD_CHAR, auto_indent=True, indent_width=4, insert_spaces_instead_of_tabs=True, tab_width=4, smart_backspace=True, smart_home_end=GtkSource.SmartHomeEndType.ALWAYS)
