@@ -29,7 +29,6 @@ class Window(DataWindow):
         tabs = tabs or []
         super().__init__(data)
         self.view = TabView(focusable=True)
-        for i in (TabViewShortcuts.CONTROL_HOME, TabViewShortcuts.CONTROL_END, TabViewShortcuts.CONTROL_SHIFT_HOME, TabViewShortcuts.CONTROL_SHIFT_END): self.view.remove_shortcuts(i)
         self.toolbar = ToolbarView(content=self.view)
         box = Gtk.Box(css_name="main-header")
         a = {"New Window": "new-window", "New File": "new-file", "Open Files": "win.open-files", "Preferences": "preferences"}
@@ -38,14 +37,14 @@ class Window(DataWindow):
             del a["Open Files"]
         m = Menu({"!a": Menu(a), "!b": App.default.default_menu})
         new_tab = TabButton()
-        self.add_setter(new_tab, "view", self.view.get_child(), at_max_width=700)
-        for i in (new_tab, TabBar(view=self.view.get_child(), autohide=False), Button(t=Gtk.MenuButton, menu_model=m, icon_name="open-menu", tooltip_text="Menu")):
+        self.add_setter(new_tab, "view", self.view, at_max_width=700)
+        for i in (new_tab, TabBar(view=self.view, autohide=False), Button(t=Gtk.MenuButton, menu_model=m, icon_name="open-menu", tooltip_text="Menu")):
             if isinstance(i, Gtk.Button) or isinstance(i, Gtk.MenuButton):
                 i.add_css_class("flat")
                 i.set_valign(Gtk.Align.CENTER)
             box.append(i)
         self.toolbar.add_top_bar(Gtk.WindowHandle(child=box))
-        overview = TabOverview(child=self.toolbar, enable_new_tab=True, view=self.view.get_child())
+        overview = TabOverview(child=self.toolbar, enable_new_tab=True, view=self.view)
         overview.connect("create-tab", Tab.overview_create)
         self.view.set_menu_model(Tab.context_menu)
         self.view.connect("create-window", self.__class__.create)
@@ -54,6 +53,7 @@ class Window(DataWindow):
         self.add_callback(self.remove_small, at_min_width=700)
         self.add_callback(self.add_small, at_max_width=699)
         self.set_content(overview)
+        self.add_actions(("overview", self.__class__.toggle_overview, "<primary><shift>o"))
         ToolbarFullscreen(self.toolbar)
         for i in ("fullscreen",):
             self.add_stateful_actions((i, get_variant(getattr(self, i.replace("-", "_")))))
@@ -68,6 +68,9 @@ class Window(DataWindow):
         self.present()
 
     @staticmethod
+    def toggle_overview(a, p, self): self.get_content().set_open(not self.get_content().get_open())
+
+    @staticmethod
     def open_files(a, p, self): Gtk.FileDialog(filters=FILE_FILTER).open_multiple(None, None, self.__class__.do_open_files, self)
 
     @staticmethod
@@ -80,8 +83,10 @@ class Window(DataWindow):
     @staticmethod
     def on_key_pressed(e, v, kc, s):
         self = e.get_widget()
+        if not v in (Gdk.KEY_Home, Gdk.KEY_End):
+            r = self.view.handle_shortcut(v, s)
+            if r: return r
         if v == Gdk.KEY_F11: self.lookup_action("fullscreen").activate()
-        if Gdk.ModifierType.CONTROL_MASK in s and (v == Gdk.KEY_O or v == Gdk.KEY_o and Gdk.ModifierType.SHIFT_MASK in s): self.get_content().set_open(not self.get_content().get_open())
 
     @staticmethod
     def create(*_): return Window().view
