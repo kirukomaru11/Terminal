@@ -28,7 +28,7 @@ class Window(DataWindow):
     def __init__(self, data=None, tabs=None):
         tabs = tabs or []
         super().__init__(data)
-        self.view = TabView(focusable=True)
+        self.view = TabView(focusable=True, menu_model=Tab.context_menu)
         self.toolbar = ToolbarView(content=self.view)
         box = Gtk.Box(css_name="main-header")
         a = {"New Window": "new-window", "New File": "new-file", "Open Files": "win.open-files", "Preferences": "preferences"}
@@ -46,7 +46,6 @@ class Window(DataWindow):
         self.toolbar.add_top_bar(Gtk.WindowHandle(child=box))
         overview = TabOverview(child=self.toolbar, enable_new_tab=True, view=self.view)
         overview.connect("create-tab", Tab.overview_create)
-        self.view.set_menu_model(Tab.context_menu)
         self.view.connect("create-window", self.__class__.create)
         self.view.connect("setup-menu", Tab.setup_menu)
         self.view.connect("close-page", Tab.operation)
