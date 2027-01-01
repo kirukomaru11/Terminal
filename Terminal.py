@@ -502,7 +502,7 @@ class View(Gtk.Overlay):
     def __init__(self, uri, tab=None, language=None, **kwargs):
         super().__init__(css_name=self.__class__.__name__.lower())
         self.source = GtkSource.View(right_margin=0, left_margin=0, wrap_mode=Gtk.WrapMode.WORD_CHAR, auto_indent=True, indent_width=4, insert_spaces_instead_of_tabs=True, tab_width=4, smart_backspace=True, smart_home_end=GtkSource.SmartHomeEndType.ALWAYS)
-        self.set_child(Gtk.ScrolledWindow(child=self.source))
+        self.set_child(ScrolledWindow(child=self.source))
         self.source.set_css_classes([])
         self.context = GtkSource.SearchContext.new(self.get_buffer())
         if language: self.get_buffer().set_language(GtkSource.LanguageManager.get_default().get_language(language))
@@ -668,7 +668,7 @@ class Terminal(Gtk.Overlay):
         self.add_css_class("terminal")
         self.vte = Vte.Terminal(scrollback_lines=1024, allow_hyperlink=True, enable_sixel=True)
         self.vte.connect("termprop-changed::xterm.title", self.__class__.on_title_changed)
-        self.set_child(Gtk.ScrolledWindow(child=self.vte))
+        self.set_child(ScrolledWindow(child=self.vte))
         Window.controller_init(self)
         if not hasattr(App.default, "PREFERENCES"): Preferences()
         if hasattr(App.default, "PREFERENCES"):
