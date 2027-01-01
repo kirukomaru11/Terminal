@@ -28,7 +28,7 @@ class Window(DataWindow):
     def __init__(self, data=None, tabs=None):
         tabs = tabs or []
         super().__init__(data)
-        self.view = TabView(focusable=True, menu_model=Tab.context_menu)
+        self.view = TabView(tab_page_class=Tab, focusable=True, menu_model=Tab.context_menu)
         self.toolbar = ToolbarView(content=self.view)
         box = Gtk.Box(css_name="main-header")
         a = {"New Window": "new-window", "New File": "new-file", "Open Files": "win.open-files", "Preferences": "preferences"}
@@ -45,7 +45,7 @@ class Window(DataWindow):
             box.append(i)
         self.toolbar.add_top_bar(Gtk.WindowHandle(child=box))
         overview = TabOverview(child=self.toolbar, enable_new_tab=True, view=self.view)
-        overview.connect("create-tab", Tab.overview_create)
+        overview.connect("create-tab", Tab.create)
         self.view.connect("create-window", self.__class__.create)
         self.view.connect("setup-menu", Tab.setup_menu)
         self.view.connect("close-page", Tab.operation)
@@ -265,11 +265,19 @@ class Tab(DataWindowTab):
     context_menu = Menu({"Set Title": "win.tab-context-set-title"})
 
     command = GObject.Property(type=str, default="")
-    title = GObject.Property(type=str, default="")
     find = GObject.Property(type=str)
     replace = GObject.Property(type=str)
     properties = ["command", "title"]
     closed = []
+
+    @GObject.Property(type=str)
+    def title(self): return getattr(self, "_title", None)
+
+    @title.setter
+    def title(self, v):
+        if not v:
+            v = basename(uri_decode(self.command)) if self.command.startswith("file://") else "Terminal" if self.command else "New File"
+        setattr(self, "_title", v)
 
     @classproperty
     def current(*_): return Window.current.view.current if Window.current else None
@@ -282,16 +290,6 @@ class Tab(DataWindowTab):
         if not title and command != App.default.PREFERENCES.new_tab_command:
             title = command
         super().__init__(view=view, command=command, title=title or "", css_name="tab")
-        self.bind_property("title", self.tab, "title", DEFAULT_BIND, self.__class__.title_bind)
-
-    @staticmethod
-    def title_bind(b, v):
-        if v: return v
-        self = b.get_property("source")
-        return basename(uri_decode(self.command)) if self.command.startswith("file://") else "Terminal" if self.command else "New File"
-
-    @staticmethod
-    def overview_create(*_): return Tab.create().tab
 
     @staticmethod
     def create(*_, view=False, command=False, title=False): return Tab(view=view, command=command, title=title)
@@ -307,7 +305,7 @@ class Tab(DataWindowTab):
         tab = window.context_tab if "context" in a.get_name() else window.view.get_selected_page()
         if "set-title" in a.get_name():
             d = EntryPrompt(callback=Tab.do_change_title, heading="Set Tab Title")
-            d.tab = tab.get_child()
+            d.tab = tab
             d.present()
 
     @staticmethod
@@ -326,18 +324,17 @@ class Tab(DataWindowTab):
 
     @staticmethod
     def operation(a, b=False, t=False):
-        view = a.get_parent() if isinstance(a, TabView) else App.default.get_active_window().view
+        view = a if isinstance(a, TabView) else App.default.get_active_window().view
         if not t:
             t = b if isinstance(b, TabPage) else view.get_root().context_tab if "context" in a.get_name() else view.get_selected_page()
-            t = t.get_child()
         if not t: return
         view = t.get_ancestor(TabView)
         a = a.get_ancestor(TabView) if isinstance(a, TabView) else a
         if isinstance(a, TabView) or isinstance(a, Gio.SimpleAction) and "close-tab" in a.get_name():
-            if view: view.close_page(t.tab) if isinstance(a, Gio.SimpleAction) else None
+            if getattr(t.get_child(), "pid", 0) > 10: Spawner(f"kill -s 9 {t.get_child().pid}")
+            if view: view.close_page(t) if isinstance(a, Gio.SimpleAction) else None
             Tab.closed.append(t.command)
             App.default.lookup_action("reopen-tab").set_enabled(bool(Tab.closed))
-            if getattr(t.get_child(), "pid", 0) > 10: Spawner(f"kill -s 9 {t.get_child().pid}")
 
     @staticmethod
     def reopen(*_):
@@ -512,7 +509,7 @@ class View(Gtk.Overlay):
         self.context.get_settings().set_property("wrap-around", True)
         self.tab = tab
         self.get_buffer().set_max_undo_levels(0)
-        if self.tab: self.get_buffer().bind_property("loading", self.tab.tab, "loading", DEFAULT_BIND)
+        if self.tab: self.get_buffer().bind_property("loading", self.tab, "loading", DEFAULT_BIND)
         self.get_buffer().set_implicit_trailing_newline(False)
         self.file = GtkSource.File.new()
         self.file.set_location(Gio.File.new_for_uri(uri) if uri else None)
