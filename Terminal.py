@@ -20,7 +20,7 @@ except:
 
 class Window(DataWindow):
     view = GObject.Property(type=DataTabView)
-    toolbar = GObject.Property(type=ToolbarView)
+    toolbar = GObject.Property(type=ToolbarFullscreen)
     context_tab = GObject.Property(type=TabPage)
     fullscreen = GObject.Property(type=bool, default=False)
     properties = ["fullscreen"]
@@ -29,7 +29,7 @@ class Window(DataWindow):
         tabs = tabs or []
         super().__init__(data)
         self.view = TabView(tab_page_class=Tab, focusable=True, menu_model=Tab.context_menu)
-        self.toolbar = ToolbarView(content=self.view)
+        self.toolbar = ToolbarFullscreen(content=self.view)
         box = Gtk.Box(css_name="main-header")
         a = {"New Window": "new-window", "New File": "new-file", "Open Files": "win.open-files", "Preferences": "preferences"}
         if not GtkSource:
@@ -53,7 +53,6 @@ class Window(DataWindow):
         self.add_callback(self.add_small, at_max_width=699)
         self.set_content(overview)
         self.add_actions(("overview", self.__class__.toggle_overview, "<primary><shift>o"))
-        ToolbarFullscreen(self.toolbar)
         for i in ("fullscreen",):
             self.add_stateful_actions((i, get_variant(getattr(self, i.replace("-", "_")))))
             self.bind_property(i, self.lookup_action(i), "state", SYNC_BIND, variant_bind, unpack_bind)
